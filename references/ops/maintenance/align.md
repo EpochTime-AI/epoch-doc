@@ -51,6 +51,17 @@ B（INDEX 现有摘要）：[对应 INDEX 条目]
 
 **必须要求 subagent 先读 `agents/group-agent.md`。**
 
+```
+请先阅读 agents/group-agent.md，将其作为你的工作指引。
+对以下 Group 进行分组合理性评估：
+
+当前 Group 名称：[Group 名]
+Group 内文档：
+[文档列表 + 摘要]
+
+请评估：当前分组是否合理，是否有必要拆分或重组，如有建议请给出方案。
+```
+
 ### Step 5：Evergreen 复审提示
 
 标记长期未被任何操作触及的文档，提示人工确认是否仍然准确。不自动修改，只做提示。

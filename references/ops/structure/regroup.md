@@ -98,10 +98,9 @@ confirm 或告诉我需要调整的地方：___
 
 用户 confirm 后：
 1. 创建新 Group 文件夹（如有）
-2. 移动文档到新位置
-3. 重建所有涉及 Group 的 INDEX 页（必然触发）
+2. 对每篇需要迁移的文档，调用 `move`（读 `references/ops/structure/move.md`）执行迁移——move 会处理引用扫描和 INDEX 同步，确保 ref 不断裂
+3. 重建所有涉及 Group 的 INDEX 页
 4. 更新 ROOT INDEX
-5. 提示用户：被移动的文档如果有其他文档 ref 了它，需要手动更新 ref
 
 ---
 

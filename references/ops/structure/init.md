@@ -2,18 +2,39 @@
 
 建立 KB 的初始骨架。一次性操作，或对混乱 KB 做彻底重构时使用。
 
+---
+
 ## 输入
 
 - KB 名称
 - 初始描述（几句话：这个 KB 是干什么的，大致覆盖哪些内容域）
+- 存量内容（如有）
 
 如果用户没有给足够信息，先问清楚再进行。
 
+---
+
 ## 过程
 
-### Step 1：提议 Group 划分
+### Step 1：理解存量内容（如有）
 
-根据用户提供的信息，走不同路径：
+如果 KB 已有存量文档，**先派发 retrieve-agent 做深入理解**，再进行结构设计。不能直接跳到分组——对内容的理解质量直接决定了初始结构的合理性。
+
+**必须要求 subagent 先读 `agents/retrieve-agent.md`。**
+
+```
+请先阅读 agents/retrieve-agent.md，将其作为你的工作指引。
+执行以下范围检索任务：
+
+用户问题：请深入理解以下所有文档，总结：各文档的核心主题、认知用途、相互关系、以及整体上这批内容在讨论什么。
+
+文档集：
+[存量文档列表 + 全文或摘要]
+```
+
+retrieve-agent 的理解结果作为后续分组的输入。
+
+### Step 2：提议 Group 划分
 
 **路径 A：从零开始（无存量内容）**
 
@@ -24,38 +45,55 @@
 
 输出提议，等用户 confirm 或调整。
 
-**路径 B：有存量内容需要整理**
+**路径 B：有存量内容**
 
-如果用户有一批现有文档需要纳入 KB，派发 group-agent 对存量内容做分组分析，再提议初始结构。
+在 retrieve-agent 的理解基础上，派发 group-agent 做分组分析：
+
+**必须要求 subagent 先读 `agents/group-agent.md`。**
 
 ```
 请先阅读 agents/group-agent.md，将其作为你的工作指引。
-对以下存量文档进行分组分析，目标是为新建 KB 提议初始 Group 结构：
+对以下文档集进行分组分析，目标是为新建 KB 提议初始 Group 结构：
 
 KB 用途描述：[用户提供的描述]
+内容理解（来自 retrieve-agent）：[retrieve-agent 的总结]
 
 存量文档：
-[文档列表 + 摘要或标题]
+[文档列表 + 摘要]
 ```
 
-group-agent 的推荐方案作为初始 Group 提案，呈现给用户 confirm。
+group-agent 的推荐方案呈现给用户 confirm。
 
-### Step 2：搭骨架
+### Step 3：评估 INDEX 必要性
+
+结构确定后，对每个 Group 评估是否需要 INDEX：
+
+- 文档数 < 4 篇且主题单一 → 可以不建 INDEX，在 ROOT INDEX 里直接描述这几篇文档
+- 文档之间有明显关系或层次 → 需要 INDEX
+- 文档数 ≥ 4 篇 → 需要 INDEX
+
+INDEX 不是目录，是**这个 Group 的认知地图**——只有当它能提供超越"列出文件名"的理解价值时，才有必要存在。
+
+### Step 4：搭骨架
 
 用户 confirm 后，创建：
 - 每个 Group 的文件夹
-- 每个 Group 的空 INDEX 页（按 structure.md 中的 INDEX 格式）
-- ROOT INDEX 页
-- 📥 Inbox 文件夹（无 INDEX，无子结构）
+- 需要 INDEX 的 Group：创建 INDEX 页，内容基于对存量文档的理解写出（不留空）
+- ROOT INDEX 页：基于整体理解写出，描述 KB 的认知地图
+- 📥 Inbox 文件夹（无 INDEX）
 - KB metadata / 简介
 
-### Step 3：输出结构摘要
+**INDEX 从一开始就要有实质内容**，不能只写"待填充"——init 时已经通过 retrieve-agent 理解了内容，没有理由留空。
 
-展示创建好的结构，告知用户下一步：把现有内容丢进 Inbox，走 ingest 流程。
+### Step 5：输出结构摘要
+
+展示创建好的结构 + INDEX 内容预览，告知用户：存量内容现在需要通过 add 正式放置到对应位置。
+
+---
 
 ## 注意
 
-- **init 只建结构，不处理已有内容**——已有内容走 ingest
+- init 只建结构，存量内容的正式放置走 add（replace 会找最优位置）
 - Inbox 默认内置，不需要用户声明
-- 初始 INDEX 页内容为空（只有标题和"由 AI 维护"的说明），等 ingest 填充
 - Group 数量初始保守，后续可以通过 regroup 扩展
+- 存量内容较多时，retrieve-agent 可以分批理解，不需要一次全部传入

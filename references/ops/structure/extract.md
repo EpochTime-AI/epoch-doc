@@ -23,12 +23,11 @@ extract 是 KB 内部的结构化操作，不引入外部新内容，不触发 d
 
 明确要抽出的内容范围。如果用户描述模糊，先输出"打算抽出以下内容"让用户 confirm，再继续。
 
-### Step 2：判断目标位置
+### Step 2：确定目标位置
 
-如果用户未指定位置：
-- 读 ROOT INDEX，判断语义上属于哪个 Group
-- 如果与现有任何 Group 都不完全吻合，提议新建 Group 或 Sub-Group（等用户决策）
-- 同一 Group 内的 ops/references 类内容，放入对应子目录
+如果用户已指定目标位置，直接使用。
+
+如果未指定，读 `references/ops/structure/replace.md`，执行 replace 分析确定最优位置。replace 会处理现有 Group 匹配、平级存疑、以及需要新建 Group 的所有情况。
 
 ### Step 3：以独立文档口吻重新书写
 

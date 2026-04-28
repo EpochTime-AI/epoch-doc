@@ -9,9 +9,9 @@ add 是 ingest 的轻量前置——它先做一次快速扫描，判断新内�
     ↓
   快速扫描
     ↓
-无冲突，独立新领域    ──→  直接放置 + 更新 INDEX
+无冲突，独立新领域    ──→  replace 定位 → 放置 → 更新 INDEX → validate
     ↓
-有冲突 / 影响其他文档  ──→  转交 ingest（diff → merge）
+有冲突 / 影响其他文档  ──→  diff → 人 review → merge → validate
 ```
 
 ---
@@ -85,7 +85,7 @@ INDEX 已更新：营销 Group
 
 ### Step 2b：升级为冲突处理流程
 
-检测到冲突时，说明原因，然后依序调用内部原子操作：
+检测到冲突时，说明原因，然后依序执行：
 
 ```
 检测到以下情况，需要做冲突处理：
@@ -93,10 +93,10 @@ INDEX 已更新：营销 Group
 [冲突] 新内容与「竞争定位框架」的核心主张存在矛盾
 [影响] 「增长飞轮」第3点依赖的假设在新内容中被修正
 
-升级处理：
-1. 派发 diff-agent（读 references/ops/atomic/diff.md）做语义对比
+处理流程：
+1. 读 references/ops/atomic/diff.md，派发 diff-agent 做语义对比
 2. 输出 diff 报告 + 传播影响分析 → 等待人 confirm
-3. 执行 merge（读 references/ops/atomic/merge.md）
+3. 读 references/ops/atomic/merge.md，执行 merge
 4. 自动运行 validate 确认结构完整性
 ```
 

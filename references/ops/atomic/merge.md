@@ -2,7 +2,7 @@
 
 根据人 confirm 后的 diff 报告，将变更执行到知识库中。
 
-merge 是 ingest 的第二步，必须在 diff 报告经过人 review 之后才能执行。不接受未经 confirm 的 diff 报告作为输入。
+merge 在 diff 报告经过人 review 并 confirm 之后执行。不接受未经 confirm 的 diff 报告作为输入。
 
 ## 输入
 

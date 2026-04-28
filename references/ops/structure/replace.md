@@ -114,4 +114,4 @@ group-agent 的输出作为路径 C 的建议方案：
 
 - replace 只做位置决策，不写入文档内容——写入由 `add` 或 `merge` 负责
 - 路径 A / B 由主 agent 直接判断，路径 C 才派发 group-agent
-- 单独触发 replace 时（对已有文档重新评估位置），如果建议移动，执行移动并更新原 Group 和目标 Group 的 INDEX
+- 单独触发 replace 时（对已有文档重新评估位置），如果建议移动，调用 `move`（读 `references/ops/structure/move.md`）执行迁移——move 会处理引用更新和 INDEX 同步

@@ -1,16 +1,84 @@
 # 原子操作：diff
 
-对新内容与现有知识库进行语义化对比，输出结构化影响报告。
+对两份内容进行对比，输出结构化差异报告。
 
-diff 是 ingest 的第一步，也可以单独触发——当用户只想了解"这份新内容会影响什么"但还不确定要不要 merge 时。
-
-**diff 由专职 subagent 执行，不由主 agent 直接处理。** 见下方派发说明。
+diff 由 `add` 在检测到冲突时自动调用，也可以单独触发。
 
 ---
 
-## 主 agent 的职责：准备与派发
+## 两种模式
 
-主 agent 不执行 diff 本身，而是负责：
+### 绝对 diff
+
+用于双方在结构上大体同构的情况：内容可以逐行或逐文件对齐，差异是字面上的增删改。
+
+**适用场景：**
+- 两个版本的知识库结构对比（A 版本 vs B 版本）
+- 两个版本的 skill 文件对比
+- 同一文档的新旧版本对比
+
+**执行方式：两段式，先目录再内容。**
+
+```bash
+# 第一段：目录结构变化（快速定位有哪些文件发生了变化）
+diff -rq A/ B/
+
+# 第二段：对有变化的文件，逐一看内容差异
+diff -u A/path/to/file.md B/path/to/file.md
+```
+
+输出示例：
+
+```
+## 绝对 Diff：skill-v1/ > skill-v2/
+
+### 目录结构变化
+新增：references/ops/structure/move.md
+删除：references/ops/core/retrieve.md
+变更：SKILL.md, references/ops/atomic/diff.md
+
+### 文件内容变化
+
+SKILL.md
+  − | `retrieve` | `references/ops/core/retrieve.md` |
+  + | `retrieve` | `references/ops/retrieval/retrieve.md` |
+  + **底层原子操作** 节新增 diff / merge 条目
+
+references/ops/atomic/diff.md
+  − diff 是 ingest 的第一步
+  + diff 由 add 在检测到冲突时自动调用
+```
+
+**注意：** 如果绝对 diff 结果比较复杂（大量文件变更、变更内容语义不明显），对涉及实质内容变化的文件启动语义 diff，做进一步分析。
+
+---
+
+### 语义 diff
+
+用于双方不具有结构同构性的情况：无法逐行对齐，需要理解语义才能判断影响。
+
+**适用场景：**
+- 新的输入内容（讨论结果、外部文档）vs 现有知识库（最常见的情况）
+- 总括型输入 vs KB 分散的原有内容
+- 两篇主题相关但结构不同的文档
+
+**由 diff-agent 在干净上下文中执行。** 见下方派发说明。
+
+---
+
+## 如何选择模式
+
+```
+双方结构同构？（可以逐文件/逐行对齐）
+  是 → 绝对 diff
+        ↓ 结果复杂或涉及实质内容变化？
+        是 → 对相关文件追加语义 diff
+  否 → 语义 diff
+```
+
+---
+
+## 语义 diff：主 agent 的职责
 
 ### Step 1：收集材料
 
@@ -26,11 +94,10 @@ diff 是 ingest 的第一步，也可以单独触发——当用户只想了解"
 ```
 `A > B` 表示：以 A 为新版本，对照 B 的现有内容做分析。
 
-### Step 3：派发 diff agent
+### Step 3：派发 diff-agent
 
-**必须要求 subagent 先读 `agents/diff-agent.md` 作为其系统提示，再开始工作。**
+**必须要求 subagent 先读 `agents/diff-agent.md` 作为其系统提示。**
 
-派发指令模板：
 ```
 请先阅读 agents/diff-agent.md，将其作为你的工作指引。
 然后执行以下 diff 任务：
@@ -50,12 +117,9 @@ subagent 输出影响报告后，主 agent 将报告呈现给用户。**等待�
 
 ---
 
-## 输出格式（由 diff agent 负责，主 agent 原样呈现）
+## 语义 diff 输出格式
 
-报告分三层：**总览 → 逐条提案 → 决策脚手架**。
-完整格式规范见 `agents/diff-agent.md` 第四节。
-
-示例：
+报告分三层：**总览 → 逐条提案 → 决策脚手架**。完整格式规范见 `agents/diff-agent.md` 第四节。
 
 ```
 ## Diff：《战略复盘 Q1》> KB（产品策略 + 战略洞见）
@@ -68,8 +132,6 @@ subagent 输出影响报告后，主 agent 将报告呈现给用户。**等待�
 推翻 ×1  修改 ×1  新建 ×1  结构建议 ×1
 不受影响：4 篇
 
----
-
 ### 变更提案
 
 ① [推翻 · 高置信度] 产品策略 · 竞争定位框架
@@ -80,22 +142,17 @@ subagent 输出影响报告后，主 agent 将报告呈现给用户。**等待�
 
 ...
 
----
-
 ### 你的决定
-
 直接说「全部」，或逐条指定：
 「①approve ②adjust:不归档直接修改 ③skip」
 
-  ①  归档「竞争定位框架」→ Archive + 新建 v2    ___
+  ①  ___
   ②  ...
 ```
 
----
+## 传播影响分析
 
-## 传播影响分析（关系图传播）
-
-diff-agent 输出报告后，主 agent 追加一步：**派发 graph-agent 分析传播影响。**
+语义 diff-agent 输出报告后，主 agent 追加派发 graph-agent 分析传播影响：
 
 **必须要求 subagent 先读 `agents/graph-agent.md`。**
 
@@ -110,12 +167,13 @@ diff-agent 输出报告后，主 agent 追加一步：**派发 graph-agent 分�
 [INDEX 关系图谱内容]
 ```
 
-graph-agent 的输出作为"传播影响"区，追加到 diff 报告末尾，在"你的决定"脚手架里一并列出。
+如果 KB 关系图为空，跳过此步，注明"关系图为空，无传播分析"。
 
-如果 KB 关系图为空（尚无任何 `depends_on` 声明），跳过此步，注明"关系图为空，无传播分析"，并提示用户考虑运行 `link` 补充关系声明。
+---
 
 ## 注意
 
-- 主 agent 只做材料收集和派发，**不自行执行语义分析**
-- 派发时必须传入足够的原始内容，不能只传摘要——diff agent 需要原文才能做深入对比
-- diff 完成后，结果由主 agent 回收并呈现，merge 仍由主 agent 负责执行
+- 主 agent 只做材料收集和派发，不自行执行语义分析
+- 绝对 diff 由主 agent 直接执行（shell 指令），不需要派发 subagent
+- 语义 diff 派发时必须传入足够的原始内容，不能只传摘要
+- diff 完成后结果由主 agent 回收呈现，merge 仍由主 agent 负责执行
