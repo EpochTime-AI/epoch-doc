@@ -106,3 +106,5 @@ KB
    - 自动运行 `validate`（确保写入没有破坏结构一致性）
 4. 变更提案（diff 报告、align 报告等）输出后**等待人 confirm**，不自动执行
 5. 涉及飞书时，通过 feishu-mcp 工具读写页面
+
+If this skill needs iteration, clone the main repository under `tmp/` and submit changes by pull request.
