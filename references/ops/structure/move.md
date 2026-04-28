@@ -95,8 +95,10 @@ confirm 或调整：___
 2. 更新正文 ref（路径变更的）
 3. 更新源 Group 的 INDEX（移除条目）和关系图谱（移除入向关系）
 4. 更新目标 Group 的 INDEX（新增条目）和关系图谱（继承入向关系）
-5. 更新 ROOT INDEX（如果涉及顶层结构变化）
-6. 自动运行 validate 确认结构完整性
+5. 更新 ROOT INDEX 中对源 Group 和目标 Group 的描述（二者认知内容均已变化，无论是否涉及 Group 创建/删除，都需要更新）
+6. **检查源 Group 是否已空**：若移动后源 Group 内没有任何文档，提示用户确认是否删除该 Group 及其 INDEX，并同步更新 ROOT INDEX
+7. **重新评估源 Group 的 INDEX 必要性**：若移动后源 Group 文档数 < 4 且主题单一，提示 INDEX 可能已无必要，建议人工确认是否移除
+8. 自动运行 validate 确认结构完整性
 
 ---
 

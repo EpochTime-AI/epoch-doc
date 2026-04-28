@@ -16,7 +16,8 @@ merge 在 diff 报告经过人 review 并 confirm 之后执行。不接受未经
 ### 1. 归档被推翻的文档
 
 对 diff 报告中标记为 `[推翻]` 且人已 approve 的文档：
-- 将文档移入对应 Group 的 `Archive` 子目录
+- 若对应 Group 下尚无 `Archive` 子目录，先创建它
+- 将文档移入该 `Archive` 子目录
 - 在文档顶部加归档说明：
   ```
   本文已被《[新文档名]》取代（YYYY-MM）→ [新文档链接（如已创建）]
@@ -34,9 +35,9 @@ merge 在 diff 报告经过人 review 并 confirm 之后执行。不接受未经
 ### 3. 新建文档
 
 对 diff 报告中标记为 `[新建]` 且人已 approve 的条目：
-- 在建议的 Group 位置创建新文档
-- 内容从新输入中提取整理，以独立文档口吻书写（参考 extract 操作的书写要求）
-- **声明关系**：新建文档时，询问"这篇文档的结论是否依赖现有 KB 中的某些文档？"如果是，在文档 frontmatter 中加 `depends_on` 字段，并在被依赖文档所在 Group 的 INDEX 关系图谱中更新入向关系
+- 调用 `replace`（读 `references/ops/structure/replace.md`）确定最优放置位置——diff 报告的建议位置是语义判断，replace 会进一步做平级匹配和 MECE 评估
+- 在 replace 确定的位置创建新文档，内容以独立文档口吻书写
+- **声明关系**：新建文档时，询问"这篇文档的结论是否依赖现有 KB 中的某些文档？"如果是，在 frontmatter 加 `depends_on`，并更新被依赖文档所在 Group 的 INDEX 关系图谱
 
 ### 3.5 更新关系图谱
 

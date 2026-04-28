@@ -2,20 +2,18 @@
 
 调整 KB 的 Group 结构。当页面之间具有非常鲜明的同级关联，或用户显式声明需要调整时触发。
 
-**regroup 的分组分析由专职 group-agent 执行。** 主 agent 负责收集材料、派发 agent、回收提案，再呈现给用户确认。
+**执行前澄清：** 若用户未明确说明操作范围，先向用户确认，不得自行扩展范围至上下文中能接触到的所有内容。
 
 ---
 
 ## 触发来源
 
-**AI 主动建议（来自 ingest 或 align）：**
-某些页面聚合明显，或某个 Group 变得臃肿，在 diff/对齐报告里提出 regroup 建议，用户 confirm 后进入本操作。
+**AI 主动建议（来自 diff 或 align）：** 某些页面聚合明显，或某个 Group 变得臃肿，用户 confirm 后进入本操作。
 
 **用户显式声明（随时可触发）：**
 ```
 "重新整理一下 KB 结构"
 "把这三篇放进一个新 Group，叫竞争分析"
-"按阶段重新组织产品策略 Group"
 "把增长飞轮从营销移到战略洞见"
 "产品策略太大了，帮我拆一下"
 ```
@@ -24,88 +22,100 @@
 
 ## 过程
 
-### Step 1：理解意图，判断路径
-
-根据用户声明的具体程度，走不同路径：
+### Step 1：判断规模与路径
 
 | 声明类型 | 路径 |
 |---------|------|
-| 只说"重新整理"或范围模糊 | 派发 group-agent 做完整分析，再提案 |
-| 指定了具体文档的移动方向 | 主 agent 直接生成结构变更提案，跳过 group-agent |
-| 介于两者之间 | 先确认用户是否需要 AI 探索多个方案，再决定路径 |
+| 指定了具体文档的移动方向 | 主 agent 直接生成提案，跳过 group-agent |
+| 范围模糊或需要 AI 探索方案，且涉及 Group 数 ≤ 3 | 单 group-agent 分析 |
+| 涉及 Group 数 > 3，或跨越多个顶层 Group 的重组 | plan-review 模式（见下） |
 
-### Step 2a：派发 group-agent（需要分析时）
+### Step 2a：主 agent 直接提案（指令明确时）
 
-**必须要求 subagent 先读 `agents/group-agent.md` 作为其系统提示。**
+生成 before/after 结构树，标注新建/移出/不变，列出影响的 INDEX，等用户 confirm。
 
-派发指令模板：
-```
-请先阅读 agents/group-agent.md，将其作为你的工作指引。
-然后对以下文档集进行分组分析：
+### Step 2b：单 group-agent 分析
 
-待分组文档：
-[文档列表，含标题和 INDEX 摘要]
+**必须要求 subagent 先读主 `SKILL.md`，再读 `agents/group-agent.md`。**
 
-当前 Group 结构（如有）：
-[现有结构]
-
-用户意图（如有）：
-[用户说的话]
-```
-
-group-agent 会探索多种分组方案，输出推荐提案（含 before/after 结构图）。
-
-### Step 2b：主 agent 直接提案（指令明确时）
-
-如果用户指令已经足够具体，主 agent 直接生成结构变更提案：
+派发时传入完整材料（不只是摘要）：
 
 ```
-### Regroup 提案
+请先阅读主 SKILL.md 了解整体框架，再阅读 agents/group-agent.md 作为工作指引。
+对以下文档集进行分组分析：
 
-变更说明：[一句话描述变更目的]
+ROOT INDEX 完整内容：
+[ROOT INDEX]
 
-结构变更：
+涉及范围的 GROUP INDEX 完整内容（含关系图谱区）：
+[所有相关 Group 的完整 INDEX]
 
-  变更前
-  ├── 产品策略/
-  │   ├── 北极星指标
-  │   ├── 竞争定位框架       ← 移出
-  │   └── 竞争格局分析       ← 移出
-  └── 战略洞见/
-      └── 对手动态-Q1        ← 移出
+文档集（含标题、摘要、frontmatter 关系声明）：
+[文档列表]
 
-  变更后
-  ├── 产品策略/
-  │   └── 北极星指标
-  ├── 竞争分析/              ← 新建
-  │   ├── INDEX              ← 新建
-  │   ├── 竞争定位框架
-  │   ├── 竞争格局分析
-  │   └── 对手动态-Q1
-  └── 战略洞见/（其余不变）
-
-影响的 INDEX：产品策略、战略洞见、ROOT INDEX
-新增 INDEX：竞争分析 INDEX
-
-confirm 或告诉我需要调整的地方：___
+用户意图：[用户说的话]
 ```
+
+### Step 2c：plan-review 模式（大型 regroup）
+
+适用条件：涉及 Group 数 > 3，或跨越多个顶层 Group 的重组。
+
+**Phase 1：Plan**
+
+派发第一个 group-agent（同 Step 2b 的材料要求），要求其输出完整的 regroup 提案。
+
+**Phase 2：Review**
+
+在向用户展示提案之前，派发第二个 group-agent 作为 review agent：
+
+```
+请先阅读主 SKILL.md，再阅读 agents/group-agent.md 作为工作指引。
+你的角色是 review agent，对以下 regroup 提案进行审查。
+
+原始材料（与 plan agent 相同）：
+[ROOT INDEX + 相关 GROUP INDEX + 文档集]
+
+待审查提案：
+[plan agent 的完整输出]
+
+请输出：
+结论：Done / Block
+
+Blocking Issues（存在则为 Block）：
+- [MECE 违反：哪些文档归属模糊或无处安放]
+- [同层分类轴不一致]
+- [编号逻辑无法自洽]
+- [会导致 validate 报错的结构问题]
+
+Non-blocking Issues（建议，不影响 Done）：
+- [可以更优的编号顺序]
+- [Group 命名可以更准确]
+- [其他建议]
+```
+
+**Phase 3：迭代**
+
+- 若 review 结论为 **Done**：将提案和 non-blocking issues 一并呈现给用户 confirm
+- 若 review 结论为 **Block**：将 blocking issues 反馈给 plan agent，要求其修订提案，重新进入 Phase 2
+- 最多迭代 3 轮；3 轮后仍有 blocking issues，将问题清单提交给用户人工决策
 
 ### Step 3：等待用户 confirm
 
-两种路径的提案都需要用户 confirm 后才执行。用户可以选择推荐方案、调整细节、或要求重新探索。
+用户可以选择提案、要求调整、或完全否决。
 
 ### Step 4：执行
 
 用户 confirm 后：
 1. 创建新 Group 文件夹（如有）
-2. 对每篇需要迁移的文档，调用 `move`（读 `references/ops/structure/move.md`）执行迁移——move 会处理引用扫描和 INDEX 同步，确保 ref 不断裂
-3. 重建所有涉及 Group 的 INDEX 页
-4. 更新 ROOT INDEX
+2. **处理编号级联**：若现有 Group 使用 `01 -`、`02 -` 编号，插入新 Group 时需重排后续编号，确保序列连续且逻辑顺序正确
+3. 对每篇需要迁移的文档，调用 `move`（读 `references/ops/structure/move.md`）执行迁移
+4. 重建所有涉及 Group 的 INDEX 页（含关系图谱区）
+5. 更新 ROOT INDEX
 
 ---
 
 ## 注意
 
-- regroup 是对 INDEX 的大范围重写，执行前必须让用户 confirm
 - group-agent 的探索结果是建议，用户可以选择其中一个方案、要求混合、或完全否决
-- 新建 Group 的 INDEX 从零写，内容从被移入文档的摘要里提取
+- 新建 Group 的 INDEX 从零写，基于被移入文档的实际内容
+- 编号重排时，只重排受影响的层级，不改变未涉及的 Group 编号

@@ -6,6 +6,8 @@ align 是重型操作：需要读文档全文，派发 diff-agent 和 group-agen
 
 与 validate 的区别：validate 回答"结构有没有问题"，align 回答"内容语义有没有对齐"。运行 align 之前建议先运行 validate 确保结构干净。
 
+**执行前澄清：** 若用户未明确指定要对齐哪个知识库或哪个 Group，先向用户确认范围。
+
 ---
 
 ## 输入
