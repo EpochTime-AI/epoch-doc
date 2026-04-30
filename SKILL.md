@@ -72,13 +72,21 @@ AI-native knowledge base maintenance. One entry point, eleven operations.
 | `diff` | 绝对或语义对比，输出结构化差异报告 | `references/ops/atomic/diff.md` |
 | `merge` | 根据 confirm 后的 diff 报告执行变更 | `references/ops/atomic/merge.md` |
 
+**元操作**
+
+| 用户意图 | 操作 | 读取 |
+|---------|------|------|
+| 将 Epoch Doc 具体化到某个平台或工具 | `specialize` | `references/ops/meta/specialize.md` |
+
 ---
 
 ## 执行规则
 
 1. **先读 `references/structure.md`**，再识别操作并读对应 ref 文件
-2. **执行前先积累上下文**。retrieve 通常是第一个动作，规模因任务而异
-3. **范围澄清优先于执行**。模糊所指时，先确认"哪个 KB / 哪些文档 / 哪个 Group"
-4. 关系规范读 `references/relations.md`；写入后自动运行 `validate`；变更提案**等待人 confirm**
+2. **大多数操作在执行前需要先积累上下文**。retrieve 通常是第一个动作，规模因任务而异
+3. **操作识别后，先向用户确认意图和范围，再执行**。用户往往是通过自然对话触发操作，而非显式输入指令——AI 应说明"我理解你想要 X，操作范围是 Y，确认吗？"，得到确认后才执行
+4. **范围澄清优先于执行**。模糊所指时，先确认"哪个 KB / 哪些文档 / 哪个 Group"
+5. **遇到高层结构判断时**（初始化 KB、设计分组方案、评估重构必要性），先读 `references/philosophy.md`
+6. 关系规范读 `references/relations.md`；写入后自动运行 `validate`；变更提案**等待人 confirm**
 
 If this skill needs iteration, clone the main repository under `tmp/` and submit changes by pull request.

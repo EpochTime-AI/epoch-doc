@@ -18,25 +18,9 @@ move 是纯结构性操作，不修改文档内容本身。
 
 ### Step 1：理解源和目标的上下文
 
-**派发 retrieve-agent 做双向理解。**
-
-同时理解两件事：
-1. 源文档当前所在 Group 的认知地图（移走后，这个 Group 的 INDEX 需要怎么调整）
-2. 目标位置的认知地图（移入后，是否真的平级匹配）
-
-**必须要求 subagent 先读 `agents/retrieve-agent.md`。**
-
-```
-请先阅读 agents/retrieve-agent.md，将其作为你的工作指引。
-执行以下范围检索任务：
-
-用户问题：请分别理解以下两个 Group 的内容和认知范围，
-以及待迁移文档在源 Group 中的位置和作用。
-
-待迁移文档：[文档名 + 摘要]
-源 Group INDEX：[INDEX 内容]
-目标 Group INDEX（如已存在）：[INDEX 内容]
-```
+**执行 `retrieve`**（读 `references/ops/retrieval/retrieve.md`），范围检索两件事：
+1. 源文档当前所在 Group 的认知地图（移走后这个 Group 的 INDEX 需要怎么调整）
+2. 目标位置的认知地图（移入后是否真的平级匹配）
 
 ### Step 2：确定目标位置
 
@@ -46,24 +30,10 @@ move 是纯结构性操作，不修改文档内容本身。
 
 ### Step 3：扫描引用
 
-**派发 graph-agent 找出所有指向此文档的引用。**
-
-**必须要求 subagent 先读 `agents/graph-agent.md`。**
-
-```
-请先阅读 agents/graph-agent.md，将其作为你的工作指引。
-执行以下依赖图分析：
-
-目标文档：[文档名]
-传播方向：backward（找出所有依赖此文档的文档）
-
-关系图数据：[相关 Group 的 INDEX 关系图谱]
-```
-
-引用来源包括：
+**执行 `impact`**（读 `references/ops/relations/impact.md`），查找所有指向此文档的引用，包括：
 - 其他文档 frontmatter 里的 `depends_on` 声明
 - INDEX 关系图谱里的入向关系记录
-- 其他文档正文里的文字 ref（`→ 详见 [文档名]`）
+- 其他文档正文里的文字 ref
 
 ### Step 4：输出迁移提案
 

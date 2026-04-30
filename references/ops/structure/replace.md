@@ -69,30 +69,9 @@ replace 不是移动文档，而是**分析并决策**：这篇文档应该放�
 
 **路径 C：没有合适的现有 Group**
 
-待放文档属于 KB 中尚未覆盖的新领域或新类型。需要新建 Group。
-
-派发 group-agent 做两件事：
-1. 分析新 Group 应该叫什么、覆盖什么范围
-2. 分析这个新 Group 应该被放在 KB 的哪一层（与哪些现有 Group 平级）
-
-**必须要求 subagent 先读 `agents/group-agent.md`。**
-
-```
-请先阅读 agents/group-agent.md，将其作为你的工作指引。
-执行以下分析：
-
-任务：为一篇新文档确定新 Group 的定义和位置。
-
-待放置文档：[摘要]
-现有 KB 顶层结构：[ROOT INDEX]
-没有现有 Group 适合放置此文档的原因：[简述]
-
-请分析：
-1. 新 Group 应该叫什么，覆盖什么范围（使其在 KB 扩展后仍然稳定）
+待放文档属于 KB 中尚未覆盖的新领域或新类型。**执行 `regroup`**（读 `references/ops/structure/regroup.md`），说明任务是"为这篇新文档确定新 Group 的定义和位置"，regroup 会分析：
+1. 新 Group 应该叫什么、覆盖什么范围
 2. 这个新 Group 应该与哪些现有 Group 平级，放在 KB 的什么位置
-```
-
-group-agent 的输出作为路径 C 的建议方案：
 
 ```
 建议：新建 Group「竞争洞见」

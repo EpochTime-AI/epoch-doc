@@ -2,7 +2,7 @@
 
 深度校验 KB 的内容语义对齐，输出对齐报告。
 
-align 是重型操作：需要读文档全文，派发 diff-agent 和 group-agent，适合周期性运行（而非每次写入后）。
+align 是重型操作：需要读文档全文，调用 `diff` 和 `regroup` 操作，适合周期性运行（而非每次写入后）。
 
 与 validate 的区别：validate 回答"结构有没有问题"，align 回答"内容语义有没有对齐"。运行 align 之前建议先运行 validate 确保结构干净。
 
@@ -30,39 +30,21 @@ align 是重型操作：需要读文档全文，派发 diff-agent 和 group-agen
 3. 长期未被任何操作触及的文档（evergreen 复审候选）
 4. Archive 区文档（归档说明是否完整）
 
-### Step 3：INDEX 内容对齐（派发 diff-agent）
+### Step 3：INDEX 内容对齐
 
-对每篇需要检查的文档，派发 diff-agent 做对比：
-
-**必须要求 subagent 先读 `agents/diff-agent.md`。**
+对每篇需要检查的文档，**执行 `diff`**（读 `references/ops/atomic/diff.md`），方向为：
 
 ```
-请先阅读 agents/diff-agent.md，将其作为你的工作指引。
-执行以下 diff：
-
-方向：文档当前内容 > INDEX 现有摘要
-（检查 INDEX 摘要是否准确反映了文档内容）
-
-A（文档当前内容）：[全文]
-B（INDEX 现有摘要）：[对应 INDEX 条目]
+文档当前内容 > INDEX 现有摘要
 ```
 
-### Step 4：结构合理性（派发 group-agent）
+检查 INDEX 摘要是否准确反映了文档内容。diff 会输出不一致之处及修改建议。
 
-对有明显聚合信号的 Group（文档数 > 10，或主题明显跨域），派发 group-agent 评估是否需要 regroup：
+### Step 4：结构合理性
 
-**必须要求 subagent 先读 `agents/group-agent.md`。**
+对有明显聚合信号的 Group（文档数 > 10，或主题明显跨域），在对齐报告的"建议"区列出，并提示用户考虑**执行 `regroup`**（读 `references/ops/structure/regroup.md`）做进一步分析。
 
-```
-请先阅读 agents/group-agent.md，将其作为你的工作指引。
-对以下 Group 进行分组合理性评估：
-
-当前 Group 名称：[Group 名]
-Group 内文档：
-[文档列表 + 摘要]
-
-请评估：当前分组是否合理，是否有必要拆分或重组，如有建议请给出方案。
-```
+align 本身不直接触发 regroup，只做提示——结构调整需要用户决策。
 
 ### Step 5：Evergreen 复审提示
 

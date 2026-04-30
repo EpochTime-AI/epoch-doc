@@ -94,9 +94,9 @@ INDEX 已更新：营销 Group
 [影响] 「增长飞轮」第3点依赖的假设在新内容中被修正
 
 处理流程：
-1. 读 references/ops/atomic/diff.md，派发 diff-agent 做语义对比
-2. 输出 diff 报告 + 传播影响分析 → 等待人 confirm
-3. 读 references/ops/atomic/merge.md，执行 merge
+1. **执行 `diff`**（读 `references/ops/atomic/diff.md`）做语义对比，输出影响报告
+2. 等待人 confirm
+3. **执行 `merge`**（读 `references/ops/atomic/merge.md`）
 4. 自动运行 validate 确认结构完整性
 ```
 

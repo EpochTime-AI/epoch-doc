@@ -34,46 +34,24 @@ modify 是写入操作的伴随维护，不由用户主动发起——它是"修
 
 ### Step 2b：完整路径（实质更新）
 
-**① 评估对依赖方的影响（派发 graph-agent）**
+**① 评估对依赖方的影响**
 
-找出所有依赖此文档的文档，评估本次修改是否会使它们的依赖失效。
-
-**必须要求 subagent 先读 `agents/graph-agent.md`。**
-
-```
-请先阅读 agents/graph-agent.md，将其作为你的工作指引。
-执行以下依赖图分析：
-
-目标文档：[文档名]
-传播方向：forward（找出所有依赖此文档的文档）
-本次变更摘要：[修改了什么]
-
-关系图数据：[相关 Group 的 INDEX 关系图谱]
-```
-
-graph-agent 输出依赖方列表及影响评级。
+**执行 `impact`**（读 `references/ops/relations/impact.md`），查找所有依赖此文档的文档，评估本次修改是否会使它们的依赖失效。impact 输出依赖方列表及影响评级。
 
 **② 评估是否需要 diff（有依赖方且影响评级为中/高时）**
 
-如果 graph-agent 发现有文档依赖此文档，且影响评级不低，派发 diff-agent 对受影响文档做语义对比：
-
-**必须要求 subagent 先读 `agents/diff-agent.md`。**
+如果 impact 发现有文档依赖此文档且影响评级不低，**执行 `diff`**（读 `references/ops/atomic/diff.md`），方向为：
 
 ```
-请先阅读 agents/diff-agent.md，将其作为你的工作指引。
-方向：修改后的文档内容 > 依赖方文档的相关部分
-（检查依赖方的论点是否因本次修改而失效）
-
-A：[修改后的文档核心主张]
-B：[依赖方文档中依赖此文档的部分]
+修改后的文档内容 > 依赖方文档的相关部分
 ```
 
-diff-agent 输出影响报告，作为后续处理的依据。
+检查依赖方的论点是否因本次修改而失效。diff 输出影响报告，作为后续处理的依据。
 
 **③ 更新 INDEX**
 
 - 更新所属 Group INDEX 中此文档的摘要条目
-- 如果 graph-agent 发现的影响波及其他 Group，提示用户考虑对受影响文档运行 add（触发完整 diff/merge 流程）
+- 如果 impact/diff 发现的影响波及其他文档，提示用户考虑对受影响文档运行 add
 
 **④ 运行 validate**
 

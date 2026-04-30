@@ -18,21 +18,9 @@
 
 ### Step 1：理解存量内容（如有）
 
-如果 KB 已有存量文档，**先派发 retrieve-agent 做深入理解**，再进行结构设计。不能直接跳到分组——对内容的理解质量直接决定了初始结构的合理性。
+如果 KB 已有存量文档，**先执行 `retrieve`**（读 `references/ops/retrieval/retrieve.md`），对所有存量文档做范围检索，深入理解各文档的核心主题、认知用途、相互关系。
 
-**必须要求 subagent 先读 `agents/retrieve-agent.md`。**
-
-```
-请先阅读 agents/retrieve-agent.md，将其作为你的工作指引。
-执行以下范围检索任务：
-
-用户问题：请深入理解以下所有文档，总结：各文档的核心主题、认知用途、相互关系、以及整体上这批内容在讨论什么。
-
-文档集：
-[存量文档列表 + 全文或摘要]
-```
-
-retrieve-agent 的理解结果作为后续分组的输入。
+不能直接跳到分组——对内容的理解质量直接决定了初始结构的合理性。retrieve 的输出作为下一步分组的输入。
 
 ### Step 2：提议 Group 划分
 
@@ -47,22 +35,9 @@ retrieve-agent 的理解结果作为后续分组的输入。
 
 **路径 B：有存量内容**
 
-在 retrieve-agent 的理解基础上，派发 group-agent 做分组分析：
+在 retrieve 理解的基础上，**执行 `regroup`**（读 `references/ops/structure/regroup.md`），对存量文档集做分组分析，提议初始 Group 结构。
 
-**必须要求 subagent 先读 `agents/group-agent.md`。**
-
-```
-请先阅读 agents/group-agent.md，将其作为你的工作指引。
-对以下文档集进行分组分析，目标是为新建 KB 提议初始 Group 结构：
-
-KB 用途描述：[用户提供的描述]
-内容理解（来自 retrieve-agent）：[retrieve-agent 的总结]
-
-存量文档：
-[文档列表 + 摘要]
-```
-
-group-agent 的推荐方案呈现给用户 confirm。
+regroup 的推荐方案呈现给用户 confirm。
 
 ### Step 3：评估 INDEX 必要性
 
@@ -78,12 +53,12 @@ INDEX 不是目录，是**这个 Group 的认知地图**——只有当它能提
 
 用户 confirm 后，创建：
 - 每个 Group 的文件夹
-- 需要 INDEX 的 Group：创建 INDEX 页，内容基于对存量文档的理解写出（不留空）
+- 需要 INDEX 的 Group：创建 INDEX 页，内容基于 retrieve 的理解写出（不留空）
 - ROOT INDEX 页：基于整体理解写出，描述 KB 的认知地图
 - 📥 Inbox 文件夹（无 INDEX）
-- KB metadata / 简介
+- KB metadata / 简介（包含 `$epochdoc:kb <名称>` 标识）
 
-**INDEX 从一开始就要有实质内容**，不能只写"待填充"——init 时已经通过 retrieve-agent 理解了内容，没有理由留空。
+**INDEX 从一开始就要有实质内容**，不能只写"待填充"。
 
 ### Step 5：输出结构摘要
 
@@ -93,7 +68,6 @@ INDEX 不是目录，是**这个 Group 的认知地图**——只有当它能提
 
 ## 注意
 
-- init 只建结构，存量内容的正式放置走 add（replace 会找最优位置）
+- init 只建结构，存量内容的正式放置走 add
 - Inbox 默认内置，不需要用户声明
 - Group 数量初始保守，后续可以通过 regroup 扩展
-- 存量内容较多时，retrieve-agent 可以分批理解，不需要一次全部传入

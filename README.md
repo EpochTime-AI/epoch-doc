@@ -1,144 +1,195 @@
+[简体中文](README_zh.md)
+
 # Epoch Doc
 
-**AI 原生的团队知识库维护系统。**
+**An AI-native knowledge base maintenance methodology.**
 
-Epoch Doc 的核心假设：团队的思想在持续演化，知识库应该跟着演化，而不是静态积累。每一次重要的新输入，都可能是一个新的 epoch——它推翻一些旧有认知，修正一些正在进行的判断，沉淀一些历久弥新的背景。
-
-这个系统的目标是让 AI 承担知识库的结构维护工作，人只做两件事：**往里丢新内容，review AI 的变更提案。**
+A knowledge base is not a storage warehouse — it is the externalization of a team's current understanding. As thinking evolves, the knowledge base must evolve with it. Epoch Doc's goal is to let AI handle structural maintenance, leaving humans to do just two things: **put new content in, and review AI's change proposals.**
 
 ---
 
-## 设计原则
+## Core Philosophy
 
-**文章没有生命周期，只有新输入。**
-文章的状态不是被分配的，是涌现的。有新输入进来，某些文章被推翻，某些需要修改，长期未被触及的自然成为 evergreen。不贴标签，不人工维护状态。
+**A knowledge base is fluid, not static.** Input doesn't just add — it pushes back, corrects, and reorganizes existing content. Good structure makes future adjustments local, not global rebuilds.
 
-**INDEX 是唯一需要精确维护的东西。**
-AI 导航知识库永远从 INDEX 开始，不做全量扫描。INDEX 准确，一切准确；INDEX 腐烂，系统失效。所有操作以更新 INDEX 作为完成条件。
+**Structure is the materialization of cognition.** How you group things is an epistemological statement. A good classification axis holds as content doubles; a bad one fails as it grows.
 
-**充分利用 AI Agent 的智能，人工成本尽量低。**
-复杂的语义分析交给专职 subagent 在干净上下文里完成。主 agent 负责编排，人负责决策，AI 负责执行。
+**Dependencies are the skeleton.** When one assumption changes, every conclusion that depends on it needs review. A KB without explicit dependency declarations will see its miss rate rise systematically with scale.
 
-**低心智负担优先于过多抽象。**
-操作设计以实际需要为准，不做无谓的结构。
+**INDEX is understanding, not a table of contents.** AI navigates the KB starting from INDEX, always. The quality of INDEX directly determines the system's overall intelligence.
+
+> Full philosophy: `references/philosophy.md` · Scenario references: `examples/`
 
 ---
 
-## 文件结构
+## Quick Start
+
+### Step One (Required): Connect to Your Knowledge Base
+
+Epoch Doc is platform-agnostic. Before anything else, run `specialize` to map Epoch Doc's concepts to your specific platform:
 
 ```
-epoch-doc/
-├── README.md                   ← 你在这里
-├── SKILL.md                    ← 主 agent 入口，操作路由
-│
-├── agents/                     ← Subagent 系统提示（主 agent 不可读）
-│   ├── diff-agent.md           ← 语义 diff 专职 agent
-│   └── group-agent.md          ← 分组分析专职 agent
-│
-└── references/
-    ├── structure.md             ← KB 结构定义（Document / Group / INDEX）
-    └── ops/                    ← 操作定义，按需读取
-        ├── init.md             ← 初始化 KB 骨架
-        ├── add.md              ← 新增文档（轻量，无冲突时）
-        ├── retrieve.md         ← 检索上下文
-        ├── ingest.md           ← 存入新内容（含冲突处理）
-        ├── diff.md             ← 原子：语义对比，输出影响报告
-        ├── merge.md            ← 原子：执行变更
-        ├── extract.md          ← 抽离内容为独立文档
-        ├── regroup.md          ← 调整 Group 结构
-        └── align.md            ← 巡检并修复不对齐
+$epochdoc specialize
 ```
+
+AI will ask which platform you use (Feishu / Obsidian / Notion / local folder), what the KB is for, and where you'd like the mapping config stored. After setup, the `$epochdoc:kb` identifier becomes active and all operations are ready to use.
+
+**Without this step, nothing works.**
 
 ---
 
-## 操作速查
+### Then Pick Your Path
 
-| 操作 | 一句话 | 典型触发 |
-|------|--------|---------|
-| `init` | 建立初始 KB 骨架 | 新建知识库；重构现有混乱 KB |
-| `add` | 存入新内容，自动判断是否有冲突 | "把这篇调研存进 KB"；"今天讨论的结论存一下" |
-| `retrieve` | 检索上下文，支持历史演化追溯 | "找一下我们的竞争分析"；"这个策略是怎么演化的" |
-| `extract` | 把某段内容抽离为独立文档 | "把这个框架单独拆出来" |
-| `link` | 声明 / 修改 / 移除文档间的依赖关系 | "这篇文档依赖那篇"；"这个依赖不再成立了" |
-| `impact` | 查看文档的依赖图谱和传播范围 | "如果我改这篇，会影响什么" |
-| `regroup` | 调整 Group 结构 | "帮我重新整理一下产品策略这块" |
-| `validate` | 快速校验 KB 结构完整性 | 每次写入后自动触发；感觉结构出了问题时 |
-| `align` | 深度校验内容语义对齐 | 周期性维护；感觉 INDEX 开始过时时 |
+**🗂 Already have an existing knowledge base you want AI to manage**
 
-**内部操作**（不直接路由，由上层操作调用）：`diff` / `merge` / `cascade`
+You don't need to rebuild anything. Just tell AI:
 
-### add 的内部路径
+> "Help me look at the current KB structure and identify what's off"
 
-```
-新内容进来
-    ↓
-  快速扫描（主 agent）
-    ↓
-无冲突  ──────────────────→  直接放置 + 更新 INDEX + validate
-有冲突  → diff-agent → 人 review → merge → validate + cascade
-```
-
-### retrieve 支持的检索类型
-
-- **现状**：「我们的北极星指标是什么」
-- **历史/演化**：「这个策略是怎么演化的」→ 沿 supersedes 链追溯
-- **范围**：「把产品策略相关的都找出来」
-- **依赖**：「这个结论是从哪来的」→ 沿 depends_on 链向上追溯
+AI reads the INDEXes, gives you a structural analysis — misplaced documents, confused Groups, undeclared dependencies. You review, say which to apply, AI executes.
 
 ---
 
-## Agent 架构
+**📄 Have new content to store**
 
-Epoch Doc 采用主 agent + subagent 的两层架构。
+You just finished a product meeting, or read a great competitive analysis. Just give AI the content:
 
-**主 agent**：读 `SKILL.md` 和 `references/` 下的操作定义，负责编排和与用户交互。**不可读取 `agents/` 目录。**
+> "Store today's meeting conclusions in the KB"
 
-**Subagent**：在干净上下文里执行专项任务。派发时必须要求其先读 `agents/<name>.md` 作为系统提示。
-
-| Subagent | 职责 | 由哪些操作调用 |
-|----------|------|--------------|
-| diff-agent | 语义 diff，输出结构化影响报告，含置信度和上下文补齐 | `add`（冲突升级）；`align`（INDEX vs 文档） |
-| group-agent | 多方案分组分析，基于金字塔原理与分类学原则 | `regroup`；`align`（结构合理性）；`init`（存量初始化） |
-| graph-agent | 依赖图遍历，分析传播影响路径 | `add`（merge 后传播）；`impact` |
-| retrieve-agent | 检索、整合上下文，支持历史演化追溯 | `retrieve` |
+AI scans for conflicts (if the new strategy changes your north star metric, it'll flag the articles still based on the old one), then finds the best place for the new content. You confirm, AI handles the rest.
 
 ---
 
-## 快速开始
+**🔍 Want to work based on KB content**
 
-**新建知识库：**
-```
-/init 我们是一个早期产品团队，知识库主要记录产品策略、营销思考和战略判断
-```
+Writing a product plan and need context on competitive landscape and user segmentation. Just ask:
 
-**存入新内容：**
-```
-/add [文档]          # 快速存入，无冲突
-/ingest [文档]       # 完整流程，处理冲突
-```
+> "Summarize our current view on the competitive landscape"
 
-**检索与工作：**
-```
-/retrieve 我们目前的北极星指标是什么，以及背后的逻辑
-```
-
-**维护：**
-```
-/align               # 全库巡检
-/regroup             # 重新整理结构
-```
+AI synthesizes relevant KB content into context — current valid judgments, overturned historical thinking, whether recent inputs have changed key premises. You work on top of that, tell AI to store whatever you produce.
 
 ---
 
-## 飞书落地映射
+**🏗 Starting from scratch**
 
-| Epoch Doc 概念 | 飞书实现 |
-|--------------|---------|
-| KB | 一个飞书 wiki |
-| Group | wiki 内的文件夹 |
-| INDEX 页 | 文件夹下第一个页面，命名 `INDEX` |
-| Archive | 每个文件夹内的 `归档` 子文件夹 |
-| Inbox | 根目录下的 `📥 Inbox` 文件夹 |
-| KB metadata | 飞书知识库简介字段 |
+Run:
 
-AI 通过 feishu-mcp 工具读写飞书知识库页面。
+```
+$epochdoc init
+```
+
+Tell AI what the KB is for and whether there's any existing content. AI designs an initial structure, you confirm, and you start dropping content into the Inbox.
+
+---
+
+### Day-to-Day: Just Talk Normally
+
+Once configured, you don't need to remember any commands. Just talk to AI:
+
+- "Store what we just discussed" → AI calls `add`
+- "Find our thinking on growth strategy" → AI calls `retrieve`
+- "I updated this document" → AI calls `modify` and checks dependencies
+- "This Group is getting messy, help me reorganize" → AI calls `regroup`
+
+After identifying your intent, AI will **confirm what it's about to do before touching the KB.**
+
+`$epochdoc <command>` is only for precise control, bypassing AI's intent inference.
+
+---
+
+## Architecture
+
+```
+kb-maintain/
+├── SKILL.md                        ← Main agent entry point, operation routing
+├── agents/                         ← Subagent system prompts (main agent cannot read)
+│   ├── retrieve-agent.md           ← Retrieval, synthesis, history tracing
+│   ├── diff-agent.md               ← Semantic diff with confidence analysis
+│   ├── group-agent.md              ← Grouping analysis, Pyramid Principle + MECE
+│   └── graph-agent.md              ← Dependency graph traversal, propagation analysis
+├── references/
+│   ├── structure.md                ← KB structure definitions
+│   ├── relations.md                ← Relation system specification
+│   ├── philosophy.md               ← Epistemological foundations
+│   └── ops/
+│       ├── ingestion/              ← add · modify
+│       ├── retrieval/              ← retrieve
+│       ├── structure/              ← init · replace · move · regroup · extract
+│       ├── relations/              ← link · impact
+│       ├── maintenance/            ← validate · align
+│       ├── atomic/                 ← diff · merge
+│       └── meta/                   ← specialize
+└── examples/                       ← Scenario-specific structure design references
+```
+
+### Agent Architecture
+
+Epoch Doc uses a two-layer main agent + subagent architecture. The main agent reads `SKILL.md` and op definitions, handling orchestration and user interaction. It **cannot read the `agents/` directory** — those files are reserved for subagents operating in clean contexts.
+
+| Subagent | Role | Dispatched by |
+|----------|------|---------------|
+| retrieve-agent | Retrieval, synthesis, history tracing | `retrieve` |
+| diff-agent | Semantic diff with confidence scoring | `diff` |
+| group-agent | Multi-scheme grouping analysis, Pyramid + MECE | `regroup` |
+| graph-agent | Dependency graph traversal, propagation analysis | `impact` |
+
+For larger tasks, multiple read-only subagents can be dispatched in parallel, with the main agent synthesizing results.
+
+---
+
+## Operations Reference
+
+**Ingestion**
+| Op | Description |
+|----|-------------|
+| `add` | Store new content. Auto-detects conflicts: no conflict → place via `replace`; conflict → `diff` → `merge` |
+| `modify` | Triggered on substantive document changes. Lightweight (local edits) or full path (`impact` + `diff`) |
+
+**Retrieval**
+| Op | Description |
+|----|-------------|
+| `retrieve` | Retrieve context. Supports four intent types: current state / history & evolution / range / dependency |
+
+**Structure**
+| Op | Description |
+|----|-------------|
+| `init` | Build initial skeleton. With existing content: `retrieve` to understand first, then `regroup` to design |
+| `replace` | Find optimal position for a document. Evaluates topic fit, peer-level match, MECE, stability |
+| `move` | Migrate document to new position. Handles ref updates, INDEX sync, empty Group cleanup |
+| `regroup` | Restructure Groups. Large-scale regroups use plan-review dual group-agent mode |
+| `extract` | Extract a section into a standalone document, leaving a reference in the original |
+
+**Relations**
+| Op | Description |
+|----|-------------|
+| `link` | Declare / modify / remove `depends_on` / `extracted_from` / `supersedes` relations |
+| `impact` | View a document's full dependency graph and propagation scope |
+
+**Maintenance**
+| Op | Description |
+|----|-------------|
+| `validate` | Fast structural integrity check (dead refs / orphans / empty Groups / relation mismatches). Auto-runs after every write |
+| `align` | Deep semantic alignment check (INDEX summaries vs document content). Run periodically |
+
+**Atomic** *(called by higher-level ops; can also be triggered directly)*
+| Op | Description |
+|----|-------------|
+| `diff` | Absolute diff (shell) or semantic diff (diff-agent). Propagation analysis appended automatically |
+| `merge` | Execute changes from a human-confirmed diff report |
+
+**Meta**
+| Op | Description |
+|----|-------------|
+| `specialize` | Concretize Epoch Doc for a specific platform. Generates mapping context + KB entry, establishes `$epochdoc:kb` identifier |
+
+---
+
+## About `$epochdoc:kb`
+
+Every Epoch Doc knowledge base needs a `$epochdoc:kb <name>` identifier placed somewhere AI will definitely read:
+
+- **Skill file** → in the `description` field
+- **AGENTS.md** → at the very top of the file
+- **System prompt** → in the opening paragraph
+
+Without this identifier, AI has no idea which KB to operate on — the methodology cannot function. One agent can hold multiple valid knowledge bases simultaneously. `specialize` handles this configuration automatically.
